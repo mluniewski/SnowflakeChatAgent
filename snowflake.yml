@@ -1,0 +1,16 @@
+definition_version: 2
+
+entities:
+  census_chat:
+    type: streamlit
+    identifier:
+      database: CENSUS_CHAT
+      schema: APP
+      name: CENSUS_CHAT
+    title: US Census Population Agent
+    stage: CENSUS_CHAT.APP.APP_STAGE
+    query_warehouse: CENSUS_CHAT_WH
+    main_file: app/bundle.py
+    artifacts:
+      - app/bundle.py
+      - environment.yml

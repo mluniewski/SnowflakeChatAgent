@@ -1,0 +1,165 @@
+name: CENSUS_POPULATION
+description: >-
+  Curated US population estimates derived from the SafeGraph US Open Census Data
+  Marketplace share. Values are ACS estimates tied to SOURCE_PERIOD, not live population.
+
+tables:
+  - name: POPULATION
+    description: >-
+      One row per source release and Census Block Group. State, county, and US values
+      are always derived by aggregating this single grain.
+    base_table:
+      database: CENSUS_CHAT
+      schema: DATA
+      table: POPULATION_CBG_SERVING
+    primary_key:
+      columns:
+        - SOURCE_RELEASE
+        - CBG_ID
+    dimensions:
+      - name: SOURCE_RELEASE
+        synonyms:
+          - release year
+          - data vintage
+          - ACS release
+        description: ACS data release represented by the row.
+        expr: POPULATION.SOURCE_RELEASE
+        data_type: VARCHAR
+      - name: SOURCE_PERIOD
+        synonyms:
+          - coverage period
+          - estimate period
+        description: Human-readable ACS collection period and estimate type.
+        expr: POPULATION.SOURCE_PERIOD
+        data_type: VARCHAR
+      - name: CBG_ID
+        synonyms:
+          - Census Block Group ID
+          - CBG GEOID
+          - GEOID
+        description: Twelve-character Census Block Group GEOID stored as text.
+        expr: POPULATION.CBG_ID
+        data_type: VARCHAR
+      - name: STATE_FIPS
+        synonyms:
+          - state FIPS code
+        description: Two-character state or district FIPS code stored as text.
+        expr: POPULATION.STATE_FIPS
+        data_type: VARCHAR
+      - name: COUNTY_FIPS
+        synonyms:
+          - county FIPS code
+        description: Three-character county FIPS code within its state, stored as text.
+        expr: POPULATION.COUNTY_FIPS
+        data_type: VARCHAR
+      - name: STATE_CODE
+        synonyms:
+          - state abbreviation
+        description: Two-letter state or district abbreviation.
+        expr: POPULATION.STATE_CODE
+        data_type: VARCHAR
+      - name: STATE_NAME
+        synonyms:
+          - state
+        description: Full state or district name.
+        expr: POPULATION.STATE_NAME
+        data_type: VARCHAR
+      - name: COUNTY_NAME
+        synonyms:
+          - county
+        description: County name; it is not unique and must be interpreted with state context.
+        expr: POPULATION.COUNTY_NAME
+        data_type: VARCHAR
+    facts:
+      - name: POPULATION_COUNT
+        description: Total modeled population estimate for this Census Block Group row.
+        expr: POPULATION.TOTAL_POPULATION
+        data_type: NUMBER
+      - name: MALE_POPULATION_COUNT
+        description: Modeled male population estimate for the row.
+        expr: POPULATION.MALE_POPULATION
+        data_type: NUMBER
+      - name: FEMALE_POPULATION_COUNT
+        description: Modeled female population estimate for the row.
+        expr: POPULATION.FEMALE_POPULATION
+        data_type: NUMBER
+      - name: WHITE_ALONE_COUNT
+        description: Modeled population identifying as White alone.
+        expr: POPULATION.WHITE_ALONE
+        data_type: NUMBER
+      - name: BLACK_ALONE_COUNT
+        description: Modeled population identifying as Black or African American alone.
+        expr: POPULATION.BLACK_ALONE
+        data_type: NUMBER
+      - name: ASIAN_ALONE_COUNT
+        description: Modeled population identifying as Asian alone.
+        expr: POPULATION.ASIAN_ALONE
+        data_type: NUMBER
+      - name: HISPANIC_OR_LATINO_COUNT
+        description: Modeled Hispanic or Latino population of any race.
+        expr: POPULATION.HISPANIC_OR_LATINO
+        data_type: NUMBER
+    metrics:
+      - name: TOTAL_POPULATION_ESTIMATE
+        synonyms:
+          - population
+          - residents
+          - people
+        description: Sum of the total population estimate for the selected geography rows.
+        expr: SUM(POPULATION.POPULATION_COUNT)
+      - name: MALE_POPULATION_ESTIMATE
+        synonyms:
+          - men
+          - male residents
+        description: Sum of the modeled male population estimate.
+        expr: SUM(POPULATION.MALE_POPULATION_COUNT)
+      - name: FEMALE_POPULATION_ESTIMATE
+        synonyms:
+          - women
+          - female residents
+        description: Sum of the modeled female population estimate.
+        expr: SUM(POPULATION.FEMALE_POPULATION_COUNT)
+      - name: FEMALE_POPULATION_SHARE
+        synonyms:
+          - female percentage
+          - percent female
+        description: Female population divided by total population for the selected rows.
+        expr: DIV0(SUM(POPULATION.FEMALE_POPULATION_COUNT), SUM(POPULATION.POPULATION_COUNT))
+      - name: WHITE_ALONE_POPULATION
+        description: Sum of the modeled White-alone population estimate.
+        expr: SUM(POPULATION.WHITE_ALONE_COUNT)
+      - name: BLACK_ALONE_POPULATION
+        description: Sum of the modeled Black or African American-alone population estimate.
+        expr: SUM(POPULATION.BLACK_ALONE_COUNT)
+      - name: ASIAN_ALONE_POPULATION
+        description: Sum of the modeled Asian-alone population estimate.
+        expr: SUM(POPULATION.ASIAN_ALONE_COUNT)
+      - name: HISPANIC_OR_LATINO_POPULATION
+        description: Sum of the modeled Hispanic or Latino population estimate.
+        expr: SUM(POPULATION.HISPANIC_OR_LATINO_COUNT)
+
+module_custom_instructions:
+  sql_generation: |
+    Always select SOURCE_PERIOD when returning a numeric result.
+    Treat values as ACS estimates, never as current or exact population counts.
+    The physical table contains only Census Block Group rows. Aggregate them once to answer US,
+    state, or county questions; never join or union the table to itself to create geography totals.
+    Use STATE_NAME or STATE_CODE when filtering or grouping states.
+    Use both STATE_NAME (or STATE_CODE) and COUNTY_NAME when filtering or grouping counties.
+    A county name is not unique; require state context for county questions.
+    Percentages must use the provided share metric or a ratio of summed counts. Never average
+    row-level percentages.
+    Do not calculate a forecast or extrapolate beyond the available source release.
+    Limit ranked results to the requested number, or 10 when the user does not specify one.
+  question_categorization: |
+    Reject questions unrelated to the modeled US Census population data.
+    Questions requesting live/current population, forecasts, births, deaths, migration events,
+    ZIP codes, or unmodeled city/neighborhood rollups are outside the available data.
+    Consider a county question without state context UNCLEAR and ask for the state.
+    Consider an unqualified reference to Washington UNCLEAR and ask whether the user means
+    Washington state or Washington, DC.
+    When a follow-up depends on a prior result that is not explicit in conversation history,
+    ask a focused clarification instead of guessing.
+
+# Verified queries are added only after their SQL has been executed and reviewed against the
+# discovered Marketplace schema. Held-out evaluation questions remain outside this section.

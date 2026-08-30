@@ -1,0 +1,7 @@
+name: census_chat
+channels:
+  - snowflake
+dependencies:
+  - snowflake-snowpark-python
+  - streamlit
+  - sqlglot

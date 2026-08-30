@@ -1,0 +1,55 @@
+source:
+  provider: SafeGraph
+  product: US Open Census Data & Neighborhood Insights - Free Dataset
+  release: "2020"
+  period: 2016-2020 ACS 5-year estimate
+  grain: Census Block Group
+
+metrics:
+  - name: total_population
+    source_table_prefix: B01
+    variable_id: B01001e1
+    universe: Total population
+    aggregation: sum
+    additive: true
+  - name: male_population
+    source_table_prefix: B01
+    variable_id: B01001e2
+    universe: Total population
+    aggregation: sum
+    additive: true
+  - name: female_population
+    source_table_prefix: B01
+    variable_id: B01001e26
+    universe: Total population
+    aggregation: sum
+    additive: true
+  - name: white_alone
+    source_table_prefix: B02
+    variable_id: B02001e2
+    universe: Total population
+    aggregation: sum
+    additive: true
+  - name: black_alone
+    source_table_prefix: B02
+    variable_id: B02001e3
+    universe: Total population
+    aggregation: sum
+    additive: true
+  - name: asian_alone
+    source_table_prefix: B02
+    variable_id: B02001e5
+    universe: Total population
+    aggregation: sum
+    additive: true
+  - name: hispanic_or_latino
+    source_table_prefix: B03
+    variable_id: B03003e3
+    universe: Total population
+    aggregation: sum
+    additive: true
+  - name: female_population_share
+    numerator: female_population
+    denominator: total_population
+    aggregation: ratio_of_sums
+    additive: false
